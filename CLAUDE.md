@@ -1,0 +1,128 @@
+# Korepetycje
+
+Kalendarz i rozliczenia dla korepetytora, który uczy wielu uczniów. Aplikacja ma w każdej
+chwili odpowiadać na dwa pytania: **kto i kiedy ma zajęcia** oraz **kto powinien zapłacić**.
+
+Używana głównie na telefonie. W pierwszej wersji jeden korepetytor, jedno konto.
+
+## Zakres
+
+**Pierwsza wersja:** uczniowie, kalendarz (zajęcia jednorazowe i cykliczne), rozliczenia,
+lista „do zapłaty”, miesięczne podsumowanie ucznia, ustawienia.
+
+**Później, jako moduły:** rezerwacje, widok rodzica, wielu korepetytorów i firma,
+zajęcia grupowe, powiadomienia e-mail/SMS, płatności online.
+
+Nie buduj funkcji z listy „później” bez wyraźnej prośby. Nie blokuj ich jednak modelem danych.
+
+## Architektura: SDK z modułami
+
+Logika domeny żyje w SDK. Aplikacja webowa jest tylko jednym z jego klientów.
+
+```
+packages/sdk/        czysty TypeScript: reguły domeny
+  src/shared/        Money, daty, błędy, wspólne typy
+  src/modules/
+    students/        uczniowie i ich indywidualne ustawienia
+    scheduling/      zajęcia, serie, wyjątki od serii
+    billing/         należności, wpłaty, saldo, zasady płatności
+    settings/        ustawienia domyślne korepetytora
+packages/supabase/   adaptery: implementacje repozytoriów z SDK
+apps/web/            Next.js (App Router): UI, logowanie, składanie zależności
+supabase/migrations/ schemat bazy i reguły RLS
+docs/specs/          specyfikacje funkcji
+```
+
+Zasady:
+
+- Zależności idą w jedną stronę: `apps/web` → `packages/supabase` → `packages/sdk`.
+  `apps/web` może też importować SDK bezpośrednio.
+- SDK nie importuje Next.js, Reacta ani Supabase i nie czyta zmiennych środowiskowych.
+- SDK definiuje interfejsy repozytoriów i zegara (`Clock`), a implementacje dostaje z zewnątrz.
+- Każdy moduł ma publiczne API w `index.ts`. Moduły nie importują nawzajem swoich plików
+  wewnętrznych.
+- Moduł musi dać się testować bez pozostałych. Nowa funkcja z listy „później” to nowy moduł,
+  a nie warunki dopisane w istniejących.
+- W komponentach i server actions nie ma reguł biznesowych: walidują wejście, wołają SDK
+  i zwracają wynik.
+- Nie twórz systemu wtyczek, szyny zdarzeń ani abstrakcji na zapas. Granice modułów wystarczą.
+
+## Słownik
+
+| Kod | Interfejs | Znaczenie |
+|---|---|---|
+| `Student` | uczeń | osoba, z którą odbywają się zajęcia |
+| `Lesson` | zajęcia | pojedynczy termin |
+| `LessonSeries` | zajęcia cykliczne | reguła powtarzania, z której wynikają terminy |
+| `Charge` | należność | kwota za zajęcia |
+| `Payment` | wpłata | kwota i data, wpisane ręcznie |
+| `BillingRule` | zasada płatności | kiedy uczeń ma zapłacić |
+| `Balance` | saldo | suma wpłat minus suma należności |
+
+## Reguły domeny
+
+**Cena**
+- Stawka jest za godzinę (60 minut). Domyślna jest w ustawieniach (początkowo 80 zł/h),
+  a dla każdego ucznia można ustawić własną.
+- Należność to stawka × czas trwania, zaokrąglona do grosza: 90 minut przy 80 zł/h to 120 zł.
+- Dla pojedynczych zajęć można wpisać inną kwotę końcową. Zastępuje ona wyliczoną.
+- Zmiana stawki nie zmienia należności za zajęcia, które już się odbyły.
+
+**Zajęcia**
+- Korepetytor ustawia czas trwania oraz częstotliwość: co N dni, tygodni lub miesięcy.
+- Serię można zakończyć datą albo zostawić bezterminową.
+- Pojedynczy termin można przenieść, zmienić lub odwołać bez wpływu na resztę serii.
+- Po zakończeniu terminu zajęcia same liczą się jako odbyte. Oznacza się tylko wyjątki.
+- Odwołane zajęcia zostają w kalendarzu jako odwołane. Przy odwołaniu wybiera się
+  „płatne” lub „niepłatne”, domyślnie niepłatne.
+
+**Płatności**
+- Zasada płatności jest ustawiana dla ucznia: po N zajęciach, po każdych zajęciach,
+  raz w miesiącu albo z góry za pakiet N zajęć.
+- Żadna zasada nie jest wspólna dla wszystkich. N też ustawia się osobno dla ucznia.
+- Należność powstaje za zajęcia odbyte oraz odwołane płatne. Oba rodzaje wchodzą do licznika N.
+- Niezapłacona należność przechodzi dalej. Uczeń płacący po każdych zajęciach, który ma
+  zaległość za poprzednie (np. odwołane płatne), przy następnych płaci za oba terminy.
+- Przypomnienie pokazuje pełną kwotę do pobrania, razem z zaległościami i po odjęciu nadpłat.
+- Wpłaty mogą być częściowe, a nadpłata przechodzi na kolejne zajęcia.
+- Status „do zapłaty” i saldo są zawsze wyliczane, nigdy zapisywane jako osobna flaga.
+- Przypomnienia są tylko w aplikacji: przy zajęciach w kalendarzu
+  (np. „Do pobrania 160 zł: dzisiejsze zajęcia i zaległe z 12 maja”) i na liście „do zapłaty”.
+
+## Dane
+
+- Kwoty to liczby całkowite w groszach. Nigdy `float`.
+- Czas zapisuj w UTC (`timestamptz`), a powtarzanie licz w strefie `Europe/Warsaw`.
+  Zajęcia o 17:00 zostają o 17:00 po zmianie czasu.
+- Każda tabela z danymi użytkownika ma `owner_id` i włączone RLS. Nowa tabela bez RLS
+  to błąd.
+- Schemat zmieniaj tylko migracjami w repozytorium, nigdy ręcznie w panelu Supabase.
+- Nie edytuj migracji, która trafiła już do `main`. Dodaj nową.
+- Klucz `service_role` nie może trafić do przeglądarki ani do repozytorium.
+- To dane prywatnych osób, często dzieci: zbieraj minimum i nie loguj danych uczniów.
+
+## Technologie
+
+Next.js (App Router), TypeScript `strict`, Tailwind, shadcn/ui, Supabase (Postgres, Auth),
+Vercel, pnpm workspaces, Vitest, Playwright.
+
+Nową zależność dodawaj tylko wtedy, gdy realnie oszczędza pracę, i napisz dlaczego.
+
+## Sposób pracy
+
+1. Większa funkcja zaczyna się od krótkiej specyfikacji w `docs/specs/`: cel, zakres,
+   kryteria akceptacji. Poczekaj na akceptację, zanim napiszesz kod.
+2. Zacznij od SDK i testów, potem adapter i migracja, na końcu interfejs.
+3. Reguły rozliczeń i powtarzania zajęć pisz testem najpierw. Uwzględnij zmianę czasu,
+   koniec miesiąca, wpłaty częściowe i nadpłaty.
+4. Zmiany w interfejsie sprawdzaj w przeglądarce na szerokości telefonu (390 px).
+5. Zanim uznasz zadanie za skończone, uruchom `pnpm check` i podaj wynik.
+
+`pnpm check` ma uruchamiać lint, sprawdzanie typów i testy. Powstanie razem ze szkieletem
+projektu. Gdy będzie gotowe, usuń ten akapit.
+
+## Git i język
+
+- Jedna funkcja to jedna gałąź (`feat/...`, `fix/...`) i małe commity.
+- Do `main` scala tylko właściciel projektu.
+- Kod, baza, commity i nazwy plików po angielsku. Interfejs i dokumentacja po polsku.
