@@ -129,8 +129,9 @@ Nową zależność dodawaj tylko wtedy, gdy realnie oszczędza pracę, i napisz 
 4. Zmiany w interfejsie sprawdzaj w przeglądarce na szerokości telefonu (390 px).
 5. Zanim uznasz zadanie za skończone, uruchom `pnpm check` i podaj wynik.
 
-`pnpm check` ma uruchamiać lint, sprawdzanie typów, kontrolę granic między pakietami
-i modułami oraz testy, także na prawdziwym Postgresie. Powstanie razem ze szkieletem projektu. Gdy będzie gotowe, usuń ten akapit.
+`pnpm check` uruchamia lint, sprawdzanie typów, kontrolę granic między pakietami i modułami
+oraz testy, także na prawdziwym Postgresie. Wymaga działającej bazy testowej: `pnpm db:up`.
+Testy w przeglądarce uruchamia `pnpm test:e2e`. Pozostałe polecenia opisuje `README.md`.
 
 ## Git i język
 
