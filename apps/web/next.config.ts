@@ -4,6 +4,8 @@ const config: NextConfig = {
   // Workspace packages export TypeScript sources.
   transpilePackages: ['@korepetycje/db', '@korepetycje/sdk'],
   poweredByHeader: false,
+  // Rules for AI tools live in the CLAUDE.md of this repository.
+  agentRules: false,
   // Content-Security-Policy changes with every request, so src/proxy.ts sets it.
   headers: async () => [
     {
