@@ -21,6 +21,8 @@ export default tseslint.config(
       ],
     },
   },
+  // Whatever is printed ends up in server logs.
+  { files: ['packages/*/src/**/*.ts', 'apps/web/src/**/*.{ts,tsx}'], rules: { 'no-console': 'error' } },
   { files: ['.dependency-cruiser.cjs'], languageOptions: { globals: { module: 'writable' } } },
   {
     files: ['packages/sdk/src/**/*.ts'],

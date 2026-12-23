@@ -109,8 +109,18 @@ Zasady:
   w bazie, nie `auth.uid()`. Aplikacja łączy się rolą, która nie omija RLS.
 - Schemat zmieniaj tylko migracjami w repozytorium, nigdy ręcznie w panelu Supabase.
 - Nie edytuj migracji, która trafiła już do `main`. Dodaj nową.
-- Klucz `service_role` nie może trafić do przeglądarki ani do repozytorium.
-- To dane prywatnych osób, często dzieci: zbieraj minimum i nie loguj danych uczniów.
+- To dane prywatnych osób, często dzieci: zbieraj minimum. Do rozpoznania ucznia wystarczy imię
+  lub pseudonim. Każde nowe pole z danymi osobowymi wymaga w specyfikacji odpowiedzi, do czego jest
+  potrzebne. Nie zbieraj numeru PESEL, adresu, daty urodzenia ani informacji o zdrowiu.
+
+## Bezpieczeństwo
+
+- Do logów i komunikatów błędów nie trafiają dane uczniów, kwoty, hasła ani treść zapytań.
+  Błędy bazy wychodzą z `packages/db` tylko jako `DatabaseError` z kodem.
+- Sekrety są wyłącznie w zmiennych środowiskowych hostingu i w lokalnym `.env.local`. Czyta je
+  tylko `apps/web/src/env.ts`. Nigdy nie nadawaj im przedrostka `NEXT_PUBLIC_`.
+- Aplikacja nie dostaje klucza `service_role` ani adresu właściciela bazy. Łączy się jako `app_user`.
+- Nie osłabiaj nagłówków bezpieczeństwa ani szyfrowania połączenia, żeby coś zadziałało.
 
 ## Technologie
 

@@ -50,8 +50,10 @@ Nowa tabela wymaga też ręcznej migracji z RLS i uprawnieniami. Wzór:
 
 ## Baza w Supabase
 
-1. Załóż projekt w regionie UE. W ustawieniach logowania wyłącz rejestrację nowych użytkowników.
-2. Uruchom `db:migrate` i `db:provision` z adresem właściciela bazy i długim, losowym hasłem.
+1. Załóż projekt w regionie UE. W ustawieniach logowania wyłącz rejestrację
+   nowych użytkowników i ustaw minimalną długość hasła na 12 znaków.
+2. Uruchom `db:migrate` i `db:provision` z adresem właściciela bazy i długim, losowym hasłem
+   (np. z `openssl rand -hex 32`). Do bazy trafia tylko jego hash.
    Schematu `app` nie dodawaj do udostępnianych przez API.
 3. W `DATABASE_URL` aplikacji ustaw rolę `app_user`. Przez pooler nazwa użytkownika to
    `app_user.<identyfikator projektu>`. Nigdy nie podawaj tu właściciela bazy: omija RLS.
@@ -59,6 +61,11 @@ Nowa tabela wymaga też ręcznej migracji z RLS i uprawnieniami. Wzór:
    „Enforce SSL”. Żeby dodatkowo sprawdzać certyfikat serwera, dopisz `?sslmode=verify-full`
    i wskaż certyfikat z panelu w `NODE_EXTRA_CA_CERTS`.
 4. Konto korepetytora dodaj w panelu, w sekcji Authentication.
+5. Na hostingu ustaw tylko trzy zmienne z `apps/web/.env.example`. Hasło właściciela bazy trzymaj
+   w menedżerze haseł, a klucza `service_role` nie używaj nigdzie.
+
+Jeśli sekret wycieknie, samo usunięcie go z repozytorium nie wystarczy. Od razu ustaw nowy:
+hasło `app_user` przez `db:provision`, pozostałe w panelu Supabase.
 
 ## Zmiana dostawcy Postgresa
 

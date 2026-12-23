@@ -94,3 +94,40 @@ test('strangers cannot create an account through the public API', async () => {
   })
   expect(error?.code).toBe('signup_disabled')
 })
+
+test('pages are protected by security headers and still work under them', async ({ page, email }) => {
+  const problems: string[] = []
+  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()))
+  page.on('pageerror', (error) => problems.push(error.message))
+
+  const response = await page.goto('/logowanie')
+  const headers = response?.headers() ?? {}
+  const policy = headers['content-security-policy'] ?? ''
+  expect(policy).toContain("frame-ancestors 'none'")
+  expect(policy).toMatch(/script-src 'self' 'nonce-[^']+'/)
+  expect(/script-src[^;]*/.exec(policy)?.[0]).not.toContain('unsafe')
+  expect(headers).toMatchObject({
+    'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
+    'referrer-policy': 'same-origin',
+    'strict-transport-security': 'max-age=63072000; includeSubDomains',
+  })
+
+  await signIn(page, email)
+  await rate(page).fill('95')
+  await save(page)
+  await expect(page.getByText('Zapisano')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('every response gets a new nonce', async ({ request }) => {
+  const read = async () => (await request.get('/logowanie')).headers()['content-security-policy']
+  expect(await read()).not.toBe(await read())
+})
+
+test('a password shorter than 12 characters is refused', async ({ email }) => {
+  const { auth } = createClient(supabase.url, supabase.publishableKey, { auth: { persistSession: false } })
+  await auth.signInWithPassword({ email, password: PASSWORD })
+  const { error } = await auth.updateUser({ password: '11-letters!' })
+  expect(error?.code).toBe('weak_password')
+})
