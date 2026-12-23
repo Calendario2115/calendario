@@ -64,7 +64,7 @@ interface TransactionRunner<Repos> {
 }
 ```
 
-- [ ] **Krok 1:** Załóż workspace pnpm przez corepack (`packageManager: pnpm@12.30.1`), `strict` i `noUncheckedIndexedAccess`. Skrypty w katalogu głównym: `lint`, `typecheck`, `test` oraz `check`, który uruchamia je po kolei. ESLint zakazuje `process` w `packages/sdk/src`.
+- [ ] **Krok 1:** Załóż workspace pnpm przez corepack (`packageManager: pnpm@10.34.10`), `strict` i `noUncheckedIndexedAccess`. Skrypty w katalogu głównym: `lint`, `typecheck`, `test` oraz `check`, który uruchamia je po kolei. ESLint zakazuje `process` w `packages/sdk/src`.
 - [ ] **Krok 2:** Napisz testy:
 
 ```ts

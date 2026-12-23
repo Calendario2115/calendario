@@ -1,0 +1,17 @@
+node_modules/
+.next/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.env
+.env.*
+!.env.example
+.superpowers/
+.claude/worktrees/
+.claude/settings.local.json
+supabase/.temp/
+supabase/.branches/
