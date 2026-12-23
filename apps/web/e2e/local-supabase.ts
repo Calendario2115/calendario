@@ -1,6 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 
+/** Port of the second server, whose database is down on purpose. */
+export const OUTAGE_PORT = 3101
+
 interface LocalSupabase {
   url: string
   publishableKey: string

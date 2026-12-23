@@ -1,5 +1,6 @@
 # Database for tests and portability checks. Data lives in memory and disappears with the container.
-name: korepetycje
+# Different from the local Supabase project, so that neither removes the other's containers.
+name: korepetycje-test
 services:
   postgres:
     image: postgres:17-alpine

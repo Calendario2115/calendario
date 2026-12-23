@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint'
 const webOnly = (config) => ({ ...config, files: ['apps/web/**/*.{ts,tsx,mjs}'] })
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/.next/**', '**/next-env.d.ts', '.superpowers/**', '.claude/**', 'tooling/boundaries/fixtures/**'] },
+  { ignores: ['**/node_modules/**', '**/.next/**', '**/test-results/**', '**/playwright-report/**', '**/next-env.d.ts', '.superpowers/**', '.claude/**', 'tooling/boundaries/fixtures/**'] },
   ...tseslint.configs.recommended,
   ...next.filter((config) => !Object.keys(config).every((key) => key === 'ignores' || key === 'name')).map(webOnly),
   { files: ['apps/web/**'], settings: { next: { rootDir: 'apps/web' }, react: { version: '19' } }, rules: { '@next/next/no-html-link-for-pages': 'off' } },
@@ -25,7 +25,7 @@ export default tseslint.config(
   {
     files: ['packages/sdk/src/**/*.ts'],
     rules: {
-      'no-restricted-globals': ['error', { name: 'process', message: 'SDK nie czyta środowiska. Przekaż wartość z zewnątrz.' }],
+      'no-restricted-globals': ['error', 'globalThis', { name: 'process', message: 'SDK nie czyta środowiska. Przekaż wartość z zewnątrz.' }],
     },
   },
 )

@@ -2,6 +2,7 @@ import { grosze, userId, type UserId } from '@korepetycje/sdk'
 import postgres from 'postgres'
 import { afterAll, beforeEach, expect, inject, it } from 'vitest'
 import { createDbRunner } from '../src'
+import { createRunner } from '../src/runner'
 
 const runner = createDbRunner(inject('appUrl'))
 const owner = postgres(inject('ownerUrl'), { max: 1 })
@@ -26,6 +27,15 @@ it('creates one workspace when the first requests arrive together', async () => 
   expect(new Set(memberships.map((m) => m.workspaceId)).size).toBe(1)
   const rows = await owner`select 1 from app.workspace_members where user_id = ${anna}`
   expect(rows).toHaveLength(1)
+})
+
+it('forgets the user as soon as the runner finishes', async () => {
+  const appRunner = createRunner(app)
+  const { workspaceId } = await appRunner.run(anna, (repos) => repos.workspaces.ensurePersonal(anna, 'Test'))
+  await appRunner.run(anna, (repos) => repos.settings.save(workspaceId, { defaultHourlyRate: grosze(9000) }))
+
+  expect(await app`select 1 from app.workspace_settings`).toHaveLength(0)
+  expect(await app`select app.current_user_id() as id`).toEqual([{ id: null }])
 })
 
 it('leaks nothing to the next query on the same connection', async () => {

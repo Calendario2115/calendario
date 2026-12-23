@@ -55,6 +55,9 @@ Nowa tabela wymaga też ręcznej migracji z RLS i uprawnieniami. Wzór:
    Schematu `app` nie dodawaj do udostępnianych przez API.
 3. W `DATABASE_URL` aplikacji ustaw rolę `app_user`. Przez pooler nazwa użytkownika to
    `app_user.<identyfikator projektu>`. Nigdy nie podawaj tu właściciela bazy: omija RLS.
+   Połączenia poza tym komputerem są szyfrowane domyślnie. Włącz też w panelu
+   „Enforce SSL”. Żeby dodatkowo sprawdzać certyfikat serwera, dopisz `?sslmode=verify-full`
+   i wskaż certyfikat z panelu w `NODE_EXTRA_CA_CERTS`.
 4. Konto korepetytora dodaj w panelu, w sekcji Authentication.
 
 ## Zmiana dostawcy Postgresa

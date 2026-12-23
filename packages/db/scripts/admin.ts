@@ -1,11 +1,12 @@
 import { join } from 'node:path'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
-import postgres from 'postgres'
+import type postgres from 'postgres'
+import { connect } from '../src/connection'
 
 /** Operations run by the database owner, never by the application. */
 async function asOwner(url: string, work: (sql: postgres.Sql) => Promise<unknown>): Promise<void> {
-  const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} })
+  const sql = connect(url, { max: 1 })
   try {
     await work(sql)
   } finally {

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { expect, type Page, test as base } from '@playwright/test'
-import { localSupabase } from './local-supabase'
+import { localSupabase, OUTAGE_PORT } from './local-supabase'
 
 const supabase = localSupabase()
 const PASSWORD = 'test-password-123'
@@ -17,8 +17,8 @@ const test = base.extend<{ email: string }>({
   },
 })
 
-async function signIn(page: Page, email: string, password = PASSWORD) {
-  await page.goto('/logowanie')
+async function signIn(page: Page, email: string, password = PASSWORD, origin = '') {
+  await page.goto(`${origin}/logowanie`)
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Hasło').fill(password)
   await page.getByRole('button', { name: 'Zaloguj się' }).click()
@@ -73,6 +73,12 @@ test('signing out ends the session', async ({ page, email }) => {
   await expect(page).toHaveURL('/logowanie')
   await page.goto('/ustawienia')
   await expect(page).toHaveURL('/logowanie')
+})
+
+test('an unavailable database is explained in Polish', async ({ page, email }) => {
+  await signIn(page, email, PASSWORD, `http://localhost:${OUTAGE_PORT}`)
+  await expect(page.getByRole('heading', { name: 'Coś poszło nie tak' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Spróbuj ponownie' })).toBeVisible()
 })
 
 test('nothing is wider than the phone', async ({ page, email }) => {

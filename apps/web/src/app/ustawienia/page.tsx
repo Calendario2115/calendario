@@ -5,7 +5,9 @@ import { signOutAction } from './actions'
 import { RateForm } from './rate-form'
 
 export default async function SettingsPage() {
-  const settings = await getSettings(getRunner(), await requireContext())
+  // First, because reading the session is what makes the page dynamic.
+  const ctx = await requireContext()
+  const settings = await getSettings(getRunner(), ctx)
 
   return (
     <>

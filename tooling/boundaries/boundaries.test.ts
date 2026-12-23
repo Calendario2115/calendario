@@ -28,6 +28,10 @@ it.each([
   'supabase-only-in-auth: apps/web/src/app/uses-supabase.ts',
   'db-only-in-server: apps/web/src/app/uses-db.ts',
   'no-circular: packages/db/src/cycle-a.ts',
+  'no-circular: apps/web/src/app/alias-a.ts',
+  'package-public-api: packages/db/src/uses-sdk-inside.ts',
+  'package-public-api: apps/web/src/server/uses-db-inside.ts',
+  'testing-only-in-tests: apps/web/src/app/uses-testing.ts',
 ])('reports %s', (expected) => {
   expect(violations).toContain(expected)
 })

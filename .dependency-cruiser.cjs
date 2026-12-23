@@ -27,6 +27,23 @@ module.exports = {
       },
     },
     {
+      name: 'package-public-api',
+      comment: 'Z innego pakietu importuj tylko to, co eksportuje, a nie jego pliki wewnętrzne.',
+      severity: 'error',
+      from: { path: '^(packages/[^/]+|apps/[^/]+)/' },
+      to: {
+        path: '^packages/[^/]+/',
+        pathNot: ['^$1/', '^packages/[^/]+/src/index\\.ts$', '^packages/sdk/testing/index\\.ts$', '(^|/)node_modules/'],
+      },
+    },
+    {
+      name: 'testing-only-in-tests',
+      comment: 'Narzędzia testowe SDK nie trafiają do kodu produkcyjnego.',
+      severity: 'error',
+      from: { path: '^(packages|apps)/', pathNot: ['\\.test\\.tsx?$', '^packages/sdk/testing/', '^packages/db/test/'] },
+      to: { path: '^(packages/sdk/testing/|@korepetycje/sdk/testing)' },
+    },
+    {
       name: 'one-way-packages',
       comment: 'Kierunek zależności: apps/web → packages/db → packages/sdk.',
       severity: 'error',
@@ -66,6 +83,8 @@ module.exports = {
     doNotFollow: { path: 'node_modules' },
     exclude: { path: '(^|/)(\\.next|test-results|playwright-report)/' },
     tsPreCompilationDeps: true,
+    // Resolves the "@/" alias, so that rules and cycles are checked through it as well.
+    tsConfig: { fileName: 'apps/web/tsconfig.json' },
     enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import', 'node', 'default', 'types'] },
   },
 }
