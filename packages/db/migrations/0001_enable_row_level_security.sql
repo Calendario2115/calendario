@@ -1,17 +1,11 @@
--- The application connects as app_user. It owns nothing, so every rule below applies to it.
--- The password is set separately by `pnpm db:provision`.
-do $$ begin
-  if not exists (select 1 from pg_catalog.pg_roles where rolname = 'app_user') then
-    create role app_user nologin nobypassrls;
-  end if;
-end $$;
---> statement-breakpoint
+-- Migrations run as app_admin, which owns the schema. The application connects as app_user, which
+-- owns nothing, so every rule below applies to it. `pnpm db:setup` creates both roles.
 -- The adapter sets app.user_id for the length of each transaction.
 create function app.current_user_id() returns uuid
 language sql stable set search_path = ''
 as $$ select nullif(pg_catalog.current_setting('app.user_id', true), '')::uuid $$;
 --> statement-breakpoint
--- The only way to create a workspace. Runs as the owner, because app_user must not be able
+-- The only way to create a workspace. Runs as app_admin, because app_user must not be able
 -- to insert memberships: that would let anyone join any workspace.
 create function app.ensure_personal_workspace(workspace_name text)
 returns table (workspace_id uuid, role text)

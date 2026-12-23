@@ -2,12 +2,11 @@ import { createHash, createHmac, pbkdf2Sync, randomBytes } from 'node:crypto'
 
 const ITERATIONS = 4096
 
+/** Clients may normalize other characters differently, and then a correct password would not work. */
+export const isPortablePassword = (password: string) => /^[\x21-\x7e]+$/.test(password)
+
 /** The form in which Postgres stores passwords (RFC 5803). It cannot be turned back into the password. */
 export function scramVerifier(password: string): string {
-  // Clients may normalize other characters differently, and then a correct password would not work.
-  if (!/^[\x21-\x7e]+$/.test(password)) {
-    throw new Error('APP_USER_PASSWORD może zawierać tylko litery bez polskich znaków, cyfry i symbole, bez spacji.')
-  }
   const hmac = (key: Buffer, text: string) => createHmac('sha256', key).update(text).digest()
   const salt = randomBytes(16)
   const salted = pbkdf2Sync(password, salt, ITERATIONS, 32, 'sha256')

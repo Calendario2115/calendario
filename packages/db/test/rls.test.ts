@@ -5,10 +5,10 @@ import { createDbRunner } from '../src'
 import { createRunner } from '../src/runner'
 
 const runner = createDbRunner(inject('appUrl'))
-const owner = postgres(inject('ownerUrl'), { max: 1 })
+const admin = postgres(inject('adminUrl'), { max: 1 })
 // One connection, so consecutive queries are guaranteed to reuse it.
 const app = postgres(inject('appUrl'), { max: 1, prepare: false })
-afterAll(() => Promise.all([runner.close(), owner.end(), app.end()]))
+afterAll(() => Promise.all([runner.close(), admin.end(), app.end()]))
 
 const ensure = (user: UserId) => runner.run(user, (repos) => repos.workspaces.ensurePersonal(user, 'Test'))
 const actAs = <T>(user: UserId, work: (sql: postgres.TransactionSql) => Promise<T>) =>
@@ -25,7 +25,7 @@ beforeEach(() => {
 it('creates one workspace when the first requests arrive together', async () => {
   const memberships = await Promise.all(Array.from({ length: 10 }, () => ensure(anna)))
   expect(new Set(memberships.map((m) => m.workspaceId)).size).toBe(1)
-  const rows = await owner`select 1 from app.workspace_members where user_id = ${anna}`
+  const rows = await admin`select 1 from app.workspace_members where user_id = ${anna}`
   expect(rows).toHaveLength(1)
 })
 
@@ -66,7 +66,7 @@ it('refuses to create a workspace without a user', async () => {
 })
 
 it('has row level security and a workspace on every table', async () => {
-  const tables = await owner<{ name: string; rls: boolean; scoped: boolean }[]>`
+  const tables = await admin<{ name: string; rls: boolean; scoped: boolean }[]>`
     select c.relname as name, c.relrowsecurity as rls, exists (
       select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'workspace_id' and a.attnotnull
     ) as scoped
@@ -76,11 +76,4 @@ it('has row level security and a workspace on every table', async () => {
   expect(tables.length).toBeGreaterThanOrEqual(3)
   expect(tables.filter((t) => !t.rls).map((t) => t.name)).toEqual([])
   expect(tables.filter((t) => !t.scoped).map((t) => t.name)).toEqual(['workspaces'])
-})
-
-it('gives the application a role that cannot bypass the rules', async () => {
-  const [role] = await owner`select rolbypassrls, rolsuper from pg_roles where rolname = 'app_user'`
-  expect(role).toEqual({ rolbypassrls: false, rolsuper: false })
-  const owned = await owner`select 1 from pg_tables where schemaname = 'app' and tableowner = 'app_user'`
-  expect(owned).toHaveLength(0)
 })

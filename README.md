@@ -15,10 +15,9 @@ stawka. Zakres, reguły i architekturę opisuje [CLAUDE.md](CLAUDE.md).
 pnpm install
 supabase start
 
-export MIGRATION_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55322/postgres
-export APP_USER_PASSWORD=app_user
-pnpm db:migrate
-pnpm db:provision
+ROOT_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55322/postgres \
+  APP_ADMIN_PASSWORD=app_admin APP_USER_PASSWORD=app_user pnpm db:setup
+MIGRATION_DATABASE_URL=postgres://app_admin:app_admin@127.0.0.1:55322/postgres pnpm db:migrate
 
 cp apps/web/.env.example apps/web/.env.local
 supabase status -o env    # wartość PUBLISHABLE_KEY wpisz do .env.local
@@ -42,34 +41,42 @@ curl -X POST "$API_URL/auth/v1/admin/users" -H "apikey: $SECRET_KEY" \
 | `pnpm db:up` | baza do testów (Postgres 17 w Dockerze, port 54330) |
 | `pnpm test:e2e` | testy w przeglądarce; wymagają `supabase start`, migracji i raz `pnpm --filter @korepetycje/web exec playwright install chromium` |
 | `pnpm db:generate` | nowa migracja po zmianie `packages/db/src/schema.ts` |
-| `pnpm db:migrate` | wykonanie migracji na bazie z `MIGRATION_DATABASE_URL` |
-| `pnpm db:provision` | ustawienie hasła roli `app_user` z `APP_USER_PASSWORD` |
+| `pnpm db:setup` | tworzy role `app_admin` i `app_user` albo zmienia ich hasła; jedyne polecenie, które wymaga konta root |
+| `pnpm db:migrate` | wykonanie migracji jako `app_admin` na bazie z `MIGRATION_DATABASE_URL` |
 
 Nowa tabela wymaga też ręcznej migracji z RLS i uprawnieniami. Wzór:
 `packages/db/migrations/0001_enable_row_level_security.sql`.
+
+## Role w bazie
+
+| Rola | Kto jej używa | Co może |
+|---|---|---|
+| `postgres` (root) | tylko `pnpm db:setup`, raz na początku | wszystko |
+| `app_admin` | migracje i kopie zapasowe | zarządza schematem `app` i widzi wszystkie jego dane; nie ma dostępu do kont logowania ani innych ról |
+| `app_user` | działająca aplikacja | odczyt i zapis danych tylko w granicach RLS |
 
 ## Baza w Supabase
 
 1. Załóż projekt w regionie UE. W ustawieniach logowania wyłącz rejestrację
    nowych użytkowników i ustaw minimalną długość hasła na 12 znaków.
-2. Uruchom `db:migrate` i `db:provision` z adresem właściciela bazy i długim, losowym hasłem
-   (np. z `openssl rand -hex 32`). Do bazy trafia tylko jego hash.
+2. Wygeneruj dwa hasła (`openssl rand -hex 32`) i uruchom `db:setup` z adresem roota.
+   Do bazy trafiają tylko ich hashe. Potem wykonaj `db:migrate` jako `app_admin`.
    Schematu `app` nie dodawaj do udostępnianych przez API.
 3. W `DATABASE_URL` aplikacji ustaw rolę `app_user`. Przez pooler nazwa użytkownika to
-   `app_user.<identyfikator projektu>`. Nigdy nie podawaj tu właściciela bazy: omija RLS.
+   `app_user.<identyfikator projektu>`. Nigdy nie podawaj tu `app_admin` ani roota: omijają RLS.
    Połączenia poza tym komputerem są szyfrowane domyślnie. Włącz też w panelu
    „Enforce SSL”. Żeby dodatkowo sprawdzać certyfikat serwera, dopisz `?sslmode=verify-full`
    i wskaż certyfikat z panelu w `NODE_EXTRA_CA_CERTS`.
 4. Konto korepetytora dodaj w panelu, w sekcji Authentication.
-5. Na hostingu ustaw tylko trzy zmienne z `apps/web/.env.example`. Hasło właściciela bazy trzymaj
+5. Na hostingu ustaw tylko trzy zmienne z `apps/web/.env.example`. Hasła roota i `app_admin` trzymaj
    w menedżerze haseł, a klucza `service_role` nie używaj nigdzie.
 
 Jeśli sekret wycieknie, samo usunięcie go z repozytorium nie wystarczy. Od razu ustaw nowy:
-hasło `app_user` przez `db:provision`, pozostałe w panelu Supabase.
+hasła `app_admin` i `app_user` przez `db:setup`, pozostałe w panelu Supabase.
 
 ## Zmiana dostawcy Postgresa
 
-Wykonaj migracje i `db:provision` na nowej bazie, przenieś dane i zmień `DATABASE_URL`.
+Wykonaj `db:setup` na nowej bazie, odtwórz w niej kopię zapasową i zmień `DATABASE_URL`.
 Kod się nie zmienia. Logowanie może zostać w Supabase; jego zmiana dotyczy tylko
 `apps/web/src/auth`, ale wymaga przeniesienia kont z zachowaniem ich identyfikatorów.
 
@@ -79,16 +86,16 @@ Darmowy plan Supabase nie robi kopii automatycznie. Kopia zawiera dane uczniów,
 ją w bezpiecznym miejscu i nigdy w repozytorium.
 
 ```bash
-# DATABASE_OWNER_URL to adres właściciela bazy, połączenie bezpośrednie lub session pooler
-docker run --rm postgres:17-alpine pg_dump "$DATABASE_OWNER_URL" \
+# ADMIN_DATABASE_URL to adres z rolą app_admin, połączenie bezpośrednie lub session pooler
+docker run --rm postgres:17-alpine pg_dump "$ADMIN_DATABASE_URL" \
   --schema=app --schema=drizzle --format=custom > korepetycje.dump
 ```
 
-Odtwarzanie do pustej bazy, w której istnieje rola `app_user`:
+Odtwarzanie do pustej bazy, po wykonaniu w niej `db:setup`:
 
 ```bash
 docker run --rm -i postgres:17-alpine pg_restore --no-owner \
-  --dbname "$NEW_DATABASE_OWNER_URL" < korepetycje.dump
+  --dbname "$NEW_ADMIN_DATABASE_URL" < korepetycje.dump
 ```
 
 Konta logowania są osobno, w Supabase Auth. Ta kopia ich nie obejmuje.

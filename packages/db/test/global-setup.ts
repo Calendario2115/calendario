@@ -1,16 +1,18 @@
 import postgres from 'postgres'
 import type { TestProject } from 'vitest/node'
-import { migrateDatabase, provisionAppUser } from '../scripts/admin'
+import { migrateDatabase, setUpRoles } from '../scripts/admin'
 
 declare module 'vitest' {
   export interface ProvidedContext {
-    ownerUrl: string
+    rootUrl: string
+    adminUrl: string
     appUrl: string
   }
 }
 
 const SERVER = process.env.TEST_DATABASE_URL ?? 'postgres://postgres:postgres@127.0.0.1:54330/postgres'
-const APP_PASSWORD = 'app_user'
+// Shared by every test database, because roles belong to the whole server.
+const PASSWORDS = { app_admin: 'app_admin', app_user: 'app_user' }
 
 export default async function setup(project: TestProject) {
   const server = postgres(SERVER, { max: 1, connect_timeout: 5, onnotice: () => {} })
@@ -29,16 +31,20 @@ export default async function setup(project: TestProject) {
   }
 
   try {
-    const ownerUrl = new URL(SERVER)
-    ownerUrl.pathname = `/${database}`
-    const appUrl = new URL(ownerUrl)
-    appUrl.username = 'app_user'
-    appUrl.password = APP_PASSWORD
+    const rootUrl = new URL(SERVER)
+    rootUrl.pathname = `/${database}`
+    const urlFor = (role: keyof typeof PASSWORDS) => {
+      const url = new URL(rootUrl)
+      url.username = role
+      url.password = PASSWORDS[role]
+      return url.href
+    }
 
-    await migrateDatabase(ownerUrl.href)
-    await provisionAppUser(ownerUrl.href, APP_PASSWORD)
-    project.provide('ownerUrl', ownerUrl.href)
-    project.provide('appUrl', appUrl.href)
+    await setUpRoles(rootUrl.href, PASSWORDS)
+    await migrateDatabase(urlFor('app_admin'))
+    project.provide('rootUrl', rootUrl.href)
+    project.provide('adminUrl', urlFor('app_admin'))
+    project.provide('appUrl', urlFor('app_user'))
   } catch (error) {
     await drop()
     throw error

@@ -16,7 +16,7 @@
     "db:up": "docker compose up -d --wait",
     "db:generate": "pnpm --filter @korepetycje/db generate",
     "db:migrate": "pnpm --filter @korepetycje/db migrate",
-    "db:provision": "pnpm --filter @korepetycje/db provision",
+    "db:setup": "pnpm --filter @korepetycje/db set-up-roles",
     "check": "pnpm run --reporter append-only \"/^(lint|typecheck|boundaries|test)$/\""
   },
   "devDependencies": {

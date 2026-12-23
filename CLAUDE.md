@@ -119,7 +119,9 @@ Zasady:
   Błędy bazy wychodzą z `packages/db` tylko jako `DatabaseError` z kodem.
 - Sekrety są wyłącznie w zmiennych środowiskowych hostingu i w lokalnym `.env.local`. Czyta je
   tylko `apps/web/src/env.ts`. Nigdy nie nadawaj im przedrostka `NEXT_PUBLIC_`.
-- Aplikacja nie dostaje klucza `service_role` ani adresu właściciela bazy. Łączy się jako `app_user`.
+- Aplikacja nie dostaje klucza `service_role` ani adresu roota lub `app_admin`. Łączy się jako `app_user`.
+- Migracje i kopie zapasowe wykonuje `app_admin`. Root służy tylko do `pnpm db:setup`.
+  Nie dodawaj żadnej z tych ról uprawnień, żeby coś zadziałało.
 - Nie osłabiaj nagłówków bezpieczeństwa ani szyfrowania połączenia, żeby coś zadziałało.
 
 ## Technologie

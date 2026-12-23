@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "generate": "drizzle-kit generate",
     "migrate": "tsx scripts/migrate.ts",
-    "provision": "tsx scripts/provision-app-user.ts"
+    "set-up-roles": "tsx scripts/set-up-roles.ts"
   },
   "dependencies": {
     "@korepetycje/sdk": "workspace:*",
