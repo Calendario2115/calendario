@@ -6,6 +6,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Rules for AI tools live in the CLAUDE.md of this repository.
   agentRules: false,
+  experimental: { agentUpgrade: false },
   // Content-Security-Policy changes with every request, so src/proxy.ts sets it.
   headers: async () => [
     {
