@@ -31,7 +31,7 @@
 
 ---
 
-### Zadanie 1: Repozytorium i rdzeń SDK
+### Task 1: Repozytorium i rdzeń SDK
 
 **Pliki:**
 - Utwórz: `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, `.gitignore`, `.nvmrc`
@@ -84,7 +84,7 @@ expect(() => requireRole(ctx, [])).toThrow(ForbiddenError)
 - [ ] **Krok 4:** Zaimplementuj. `parsePln` składa grosze z tekstu, bez mnożenia liczb zmiennoprzecinkowych.
 - [ ] **Krok 5:** `pnpm check` → przechodzi. Commit: `feat: add workspace and sdk core`.
 
-### Zadanie 2: Moduły `workspaces` i `settings` oraz kontrola granic
+### Task 2: Moduły `workspaces` i `settings` oraz kontrola granic
 
 **Pliki:**
 - Utwórz: `packages/sdk/src/modules/workspaces/{index,repository,service}.ts`
@@ -140,7 +140,7 @@ function describeRepositoryContract(name: string, createRunner: () => Promise<Tr
 - [ ] **Krok 5:** Dodaj reguły i skrypt `boundaries` (sprawdza `packages` i `apps`, pomija `fixtures`), a potem włącz go do `check`.
 - [ ] **Krok 6:** `pnpm check` → przechodzi. Commit: `feat: add workspaces and settings modules with boundary checks`.
 
-### Zadanie 3: `packages/db` z RLS
+### Task 3: `packages/db` z RLS
 
 **Pliki:**
 - Utwórz: `compose.yaml` (Postgres 17, port `54330`, dane w `tmpfs`)
@@ -199,7 +199,7 @@ end $$;
 - [ ] **Krok 5:** Zaimplementuj repozytoria i `run`: transakcja, w niej najpierw `select set_config('app.user_id', $1, true)`, potem `work`. Sterownik z `prepare: false`, bo pooler Supabase tego wymaga.
 - [ ] **Krok 6:** `pnpm check` → przechodzi. Z zatrzymanym kontenerem pokazuje komunikat z kroku 1. Commit: `feat: add postgres adapter with row level security`.
 
-### Zadanie 4: Aplikacja z logowaniem i ustawieniami
+### Task 4: Aplikacja z logowaniem i ustawieniami
 
 **Pliki:**
 - Utwórz: `apps/web/{package.json,tsconfig.json,next.config.ts,postcss.config.mjs,playwright.config.ts,.env.example}`
@@ -238,7 +238,7 @@ function requireContext(): Promise<RequestContext>   // bez sesji: redirect('/lo
 - [ ] **Krok 5:** `pnpm test:e2e` i `pnpm --filter @korepetycje/web build` → przechodzą. Obejrzyj obie strony w przeglądarce przy 390 px.
 - [ ] **Krok 6:** `pnpm check` → przechodzi. Commit: `feat: add web app with login and settings`.
 
-### Zadanie 5: Przenośność i dokumentacja
+### Task 5: Przenośność i dokumentacja
 
 **Pliki:**
 - Utwórz: `README.md`
