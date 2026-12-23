@@ -74,6 +74,28 @@ Nowa tabela wymaga też ręcznej migracji z RLS i uprawnieniami. Wzór:
 Jeśli sekret wycieknie, samo usunięcie go z repozytorium nie wystarczy. Od razu ustaw nowy:
 hasła `app_admin` i `app_user` przez `db:setup`, pozostałe w panelu Supabase.
 
+## Deploy
+
+Każdy push na `main` uruchamia w GitHub Actions `pnpm check` i build, a po sukcesie deploy
+na Vercel (`.github/workflows/ci.yml`). Pull requesty są tylko sprawdzane.
+
+**Migracje są ręczne.** Jeśli zmiana zawiera migrację, przed scaleniem wykonaj `pnpm db:migrate`
+na bazie produkcyjnej. Do końca deployu działa jeszcze stara wersja aplikacji, więc migracja
+musi do niej pasować.
+
+Konfiguracja, raz:
+
+1. W Vercelu utwórz pusty projekt, bez podłączania repozytorium. W ustawieniach ustaw
+   Root Directory na `apps/web`, a wersję Node na 22.x.
+2. Dodaj w nim dla środowiska Production trzy zmienne z `apps/web/.env.example`.
+   `DATABASE_URL` ma używać roli `app_user` i poolera Supabase.
+3. Utwórz token w ustawieniach konta Vercel.
+4. W GitHubie, w Settings → Secrets and variables → Actions, dodaj sekrety:
+   `VERCEL_TOKEN`, `VERCEL_ORG_ID` (Team ID z ustawień zespołu) i `VERCEL_PROJECT_ID`
+   (Project ID z ustawień projektu).
+
+Region funkcji (`fra1`, Frankfurt) jest w `apps/web/vercel.json`. Ustaw go blisko bazy.
+
 ## Zmiana dostawcy Postgresa
 
 Wykonaj `db:setup` na nowej bazie, odtwórz w niej kopię zapasową i zmień `DATABASE_URL`.
