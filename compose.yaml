@@ -1,0 +1,14 @@
+# Database for tests and portability checks. Data lives in memory and disappears with the container.
+name: korepetycje
+services:
+  postgres:
+    image: postgres:17-alpine
+    ports: ['127.0.0.1:54330:5432']
+    environment:
+      POSTGRES_PASSWORD: postgres
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-h', '127.0.0.1']
+      interval: 1s
+      timeout: 3s
+      retries: 30
