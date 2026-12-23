@@ -91,6 +91,8 @@ Zmiana w `shared` albo w publicznym API modułu idzie w osobnym PR z uzasadnieni
 ## Koszty (stan na grudzień 2026, przed startem sprawdzić cenniki)
 
 - Rozwój: 0 USD na darmowych planach.
+- Vercel Hobby: 0 USD, użytek niekomercyjny (ustalenie właściciela projektu). Płatny dostęp
+  dla innych korepetytorów lub firm wymaga planu Pro (20 USD/mies. za osobę) albo innego hostingu.
 - Supabase Free: 500 MB bazy, brak automatycznych kopii, pauza po tygodniu bez aktywności.
 - Prawdziwe dane uczniów wymagają kopii zapasowych: Supabase Pro (od 25 USD/mies.) albo
   własny, regularny i sprawdzony eksport bazy.
