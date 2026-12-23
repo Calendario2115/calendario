@@ -1,6 +1,6 @@
 # Architektura: projekt
 
-Status: czeka na akceptację. Data: 2026-12-23.
+Status: zaakceptowany 2026-12-23. Data: 2026-12-23.
 
 ## Cel
 

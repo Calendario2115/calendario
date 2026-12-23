@@ -21,23 +21,31 @@ Logika domeny żyje w SDK. Aplikacja webowa jest tylko jednym z jego klientów.
 
 ```
 packages/sdk/        czysty TypeScript: reguły domeny
-  src/shared/        Money, daty, błędy, wspólne typy
+  src/shared/        rdzeń: Money, daty, identyfikatory, błędy, Clock, kontekst wywołania
   src/modules/
+    workspaces/      przestrzenie danych, członkostwo i role
     students/        uczniowie i ich indywidualne ustawienia
     scheduling/      zajęcia, serie, wyjątki od serii
     billing/         należności, wpłaty, saldo, zasady płatności
     settings/        ustawienia domyślne korepetytora
-packages/supabase/   adaptery: implementacje repozytoriów z SDK
+packages/db/         Postgres przez Drizzle: repozytoria, migracje SQL i reguły RLS
 apps/web/            Next.js (App Router): UI, logowanie, składanie zależności
-supabase/migrations/ schemat bazy i reguły RLS
 docs/specs/          specyfikacje funkcji
 ```
 
 Zasady:
 
-- Zależności idą w jedną stronę: `apps/web` → `packages/supabase` → `packages/sdk`.
+- Zależności idą w jedną stronę: `apps/web` → `packages/db` → `packages/sdk`.
   `apps/web` może też importować SDK bezpośrednio.
-- SDK nie importuje Next.js, Reacta ani Supabase i nie czyta zmiennych środowiskowych.
+- SDK nie importuje Next.js, Reacta, Drizzle ani Supabase i nie czyta zmiennych środowiskowych.
+- `shared` jest mały i nie zna żadnego modułu. Zmiana w `shared` albo w publicznym API modułu
+  idzie w osobnym PR z uzasadnieniem.
+- Zależności między modułami nie tworzą cykli: `billing` zna `scheduling` i `students`,
+  a one nie wiedzą o `billing`.
+- Każda operacja SDK dostaje kontekst (`userId`, `workspaceId`, `role`) i sprawdza uprawnienia.
+  Kontekst powstaje na serwerze z sesji i członkostwa, nigdy z danych klienta.
+- Supabase to tylko hosting bazy i logowanie. Kod Supabase Auth jest w jednym katalogu
+  `apps/web`. Nie używaj usług dostępnych wyłącznie na Vercelu.
 - SDK definiuje interfejsy repozytoriów i zegara (`Clock`), a implementacje dostaje z zewnątrz.
 - Każdy moduł ma publiczne API w `index.ts`. Moduły nie importują nawzajem swoich plików
   wewnętrznych.
@@ -51,6 +59,7 @@ Zasady:
 
 | Kod | Interfejs | Znaczenie |
 |---|---|---|
+| `Workspace` | niewidoczny w pierwszej wersji | właściciel danych: jeden korepetytor, później firma |
 | `Student` | uczeń | osoba, z którą odbywają się zajęcia |
 | `Lesson` | zajęcia | pojedynczy termin |
 | `LessonSeries` | zajęcia cykliczne | reguła powtarzania, z której wynikają terminy |
@@ -94,8 +103,10 @@ Zasady:
 - Kwoty to liczby całkowite w groszach. Nigdy `float`.
 - Czas zapisuj w UTC (`timestamptz`), a powtarzanie licz w strefie `Europe/Warsaw`.
   Zajęcia o 17:00 zostają o 17:00 po zmianie czasu.
-- Każda tabela z danymi użytkownika ma `owner_id` i włączone RLS. Nowa tabela bez RLS
-  to błąd.
+- Dane należą do workspace'u, nie do osoby. Każda tabela domenowa ma `workspace_id`
+  i włączone RLS. Nowa tabela bez RLS to błąd.
+- RLS jest drugą warstwą po uprawnieniach w SDK. Reguły czytają użytkownika własną funkcją
+  w bazie, nie `auth.uid()`. Aplikacja łączy się rolą, która nie omija RLS.
 - Schemat zmieniaj tylko migracjami w repozytorium, nigdy ręcznie w panelu Supabase.
 - Nie edytuj migracji, która trafiła już do `main`. Dodaj nową.
 - Klucz `service_role` nie może trafić do przeglądarki ani do repozytorium.
@@ -103,8 +114,8 @@ Zasady:
 
 ## Technologie
 
-Next.js (App Router), TypeScript `strict`, Tailwind, shadcn/ui, Supabase (Postgres, Auth),
-Vercel, pnpm workspaces, Vitest, Playwright.
+Next.js (App Router), TypeScript `strict`, Tailwind, shadcn/ui, Postgres, Drizzle,
+Supabase (hosting bazy, Auth), Vercel, pnpm workspaces, Vitest, Playwright.
 
 Nową zależność dodawaj tylko wtedy, gdy realnie oszczędza pracę, i napisz dlaczego.
 
@@ -118,8 +129,8 @@ Nową zależność dodawaj tylko wtedy, gdy realnie oszczędza pracę, i napisz 
 4. Zmiany w interfejsie sprawdzaj w przeglądarce na szerokości telefonu (390 px).
 5. Zanim uznasz zadanie za skończone, uruchom `pnpm check` i podaj wynik.
 
-`pnpm check` ma uruchamiać lint, sprawdzanie typów i testy. Powstanie razem ze szkieletem
-projektu. Gdy będzie gotowe, usuń ten akapit.
+`pnpm check` ma uruchamiać lint, sprawdzanie typów, kontrolę granic między pakietami
+i modułami oraz testy, także na prawdziwym Postgresie. Powstanie razem ze szkieletem projektu. Gdy będzie gotowe, usuń ten akapit.
 
 ## Git i język
 
