@@ -11,6 +11,8 @@
     "typecheck": "pnpm -r typecheck && tsc -p tooling/tsconfig.json",
     "boundaries": "depcruise packages apps --config .dependency-cruiser.cjs",
     "test": "vitest run",
+    "dev": "pnpm --filter @korepetycje/web dev",
+    "test:e2e": "pnpm --filter @korepetycje/web test:e2e",
     "db:up": "docker compose up -d --wait",
     "db:generate": "pnpm --filter @korepetycje/db generate",
     "db:migrate": "pnpm --filter @korepetycje/db migrate",
@@ -21,6 +23,7 @@
     "@types/node": "^22.20.8",
     "dependency-cruiser": "18.9.1",
     "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
